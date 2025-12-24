@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Automex Dynamic WhatsApp Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .whatsapp-bg {
+            background-color: #e5ddd5;
+            background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
+        }
+
+        .message-in {
+            background-color: #ffffff;
+            border-radius: 0 8px 8px 8px;
+            box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13);
+        }
+
+        .message-out {
+            background-color: #dcf8c6;
+            border-radius: 8px 0 8px 8px;
+            box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13);
+        }
+
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .wa-list-box {
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+            background: white;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .wa-list-header {
+            background: #ffffff;
+            color: #00a884;
+            padding: 12px;
+            font-weight: 700;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 13px;
+        }
+
+        .wa-list-item {
+            padding: 12px;
+            border-bottom: 1px solid #f8f8f8;
+            cursor: pointer;
+            font-size: 14px;
+            color: #111b21;
+        }
+
+        .wa-list-item:hover {
+            background: #f0f2f5;
+        }
+
+        .typing-dot {
+            animation: blink 1.4s infinite both;
+        }
+
+        @keyframes blink {
+            0% {
+                opacity: 0.2;
+            }
+
+            20% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0.2;
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hide-anim {
+            transition: all 0.3s ease;
+            opacity: 0;
+            transform: scale(0.9);
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-900 h-screen flex flex-col items-center justify-center font-sans p-4">
+
+    <div
+        class="w-full max-w-md bg-white h-[85vh] shadow-2xl rounded-[2.5rem] overflow-hidden flex flex-col border-[10px] border-gray-800 relative mb-6">
+
+        <div class="bg-[#075e54] text-white p-4 pt-6 flex items-center gap-3 shrink-0 z-20">
+            <i class="fas fa-arrow-left"></i>
+            <div class="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center text-lg font-serif">H</div>
+            <div class="flex-1">
+                <h2 class="font-bold text-sm">Harvard University</h2>
+                <p class="text-[10px] opacity-80">Official Business API</p>
+            </div>
+        </div>
+
+        <div id="chat-container"
+            class="whatsapp-bg flex-1 p-4 overflow-y-auto flex flex-col gap-3 hide-scrollbar relative">
+            <div id="anchor"></div>
+        </div>
+
+        <div class="bg-[#f0f0f0] p-3 flex items-center gap-2 shrink-0 z-20">
+            <div class="flex-1 bg-white rounded-full px-4 py-2 flex items-center gap-2 border border-gray-200">
+                <input id="user-input" type="text" placeholder="Type a message"
+                    class="flex-1 outline-none text-sm bg-transparent" disabled>
+            </div>
+            <button id="send-btn" onclick="handleUserInput()"
+                class="bg-[#075e54] text-white w-10 h-10 rounded-full flex items-center justify-center opacity-50"
+                disabled>
+                <i class="fas fa-paper-plane text-xs"></i>
+            </button>
+        </div>
+    </div>
+
+    <button onclick="initChat()"
+        class="bg-crimson-600 bg-red-700 text-white px-8 py-3 rounded-full shadow-xl font-bold uppercase tracking-widest hover:bg-red-800 active:scale-95 transition-all flex items-center gap-3">
+        <i class="fas fa-sync-alt"></i> Restart Demo
+    </button>
+
+    <script>
+        const chat = document.getElementById('chat-container');
+        const input = document.getElementById('user-input');
+        const btn = document.getElementById('send-btn');
+        let currentStep = "";
+
+        const collegeData = {
+            'Manglore': ['Sreenivasa', 'Yenepoa', 'AJ', 'MV Shetty', 'Kanachur', 'Manglore College of Allied'],
+            'Banglore': ['Christ', 'Jain', 'Ajaria', 'Reva'],
+            'Tamil Nadu': ['JSS', 'SRM']
+        };
+
+        function initChat() {
+            chat.innerHTML = '<div id="anchor"></div>';
+            currentStep = "";
+            input.value = "";
+            input.disabled = true;
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+
+            addMsg('Hello 👋<br><br>Greetings from Harvard University. Interested in scholarship opportunities?<br><br>Reply <b>YES</b> or <b>NO</b>.', 'in');
+
+            const div = document.createElement('div');
+            div.className = 'flex flex-col gap-2 max-w-[85%] fade-in';
+            div.innerHTML = `
+                <button onclick="processChoice('YES', handleStart, this)" class="bg-white text-[#00a884] py-3 rounded-lg font-semibold border hover:bg-gray-50">YES</button>
+                <button onclick="processChoice('NO', handleExit, this)" class="bg-white text-[#00a884] py-3 rounded-lg font-semibold border hover:bg-gray-50">NO</button>
+            `;
+            chat.insertBefore(div, document.getElementById('anchor'));
+            forceScroll();
+        }
+
+        function forceScroll() {
+            setTimeout(() => { chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' }); }, 50);
+        }
+
+        function addMsg(text, side) {
+            const msg = document.createElement('div');
+            msg.className = `${side === 'out' ? 'message-out self-end' : 'message-in self-start'} p-3 max-w-[85%] mb-1 fade-in`;
+            msg.innerHTML = `<p class="text-sm">${text}</p>`;
+            chat.insertBefore(msg, document.getElementById('anchor'));
+            forceScroll();
+        }
+
+        function showTyping(callback) {
+            const t = document.createElement('div');
+            t.className = 'text-[11px] text-gray-500 font-medium ml-2 mb-2 fade-in';
+            t.innerHTML = 'typing<span class="typing-dot">.</span><span class="typing-dot">.</span><span class="typing-dot">.</span>';
+            chat.insertBefore(t, document.getElementById('anchor'));
+            forceScroll();
+            setTimeout(() => { t.remove(); callback(); }, 1000);
+        }
+
+        function processChoice(val, nextFunc, el) {
+            if (el) {
+                const container = el.closest('div');
+                container.classList.add('hide-anim');
+                setTimeout(() => container.remove(), 300);
+            }
+            addMsg(val, 'out');
+            showTyping(() => nextFunc(val));
+        }
+
+        function handleStart() {
+            addMsg('Great! What is your <b>Full Name</b>?', 'in');
+            input.disabled = false; btn.disabled = false; btn.classList.remove('opacity-50');
+            input.focus();
+            currentStep = "ASK_NAME";
+        }
+
+        function handleExit() {
+            addMsg('Thank you. Have a great day!', 'in');
+        }
+
+        function handleUserInput() {
+            const val = input.value.trim();
+            if (!val) return;
+            addMsg(val, 'out');
+            input.value = '';
+            input.disabled = true; btn.disabled = true; btn.classList.add('opacity-50');
+
+            if (currentStep === "ASK_NAME") {
+                showTyping(() => {
+                    addMsg(`Thanks! Which stream are you interested in?`, 'in');
+                    renderButtons(['BCA', 'Paramedical', 'Nursing'], () => {
+                        showTyping(() => {
+                            addMsg('Please select your preferred location:', 'in');
+                            renderButtons(['Manglore', 'Banglore', 'Tamil Nadu', 'Other'], handleLocationChoice);
+                        });
+                    });
+                });
+            } else if (currentStep === "ASK_OTHER_UNI") {
+                showTyping(() => {
+                    addMsg(`Thank you. A career guide will contact you regarding <b>${val}</b> soon.`, 'in');
+                });
+            }
+        }
+
+        function renderButtons(opts, callback) {
+            const div = document.createElement('div');
+            div.className = 'flex flex-col gap-2 max-w-[85%] mt-1 fade-in';
+            opts.forEach(o => {
+                const b = document.createElement('button');
+                b.className = 'bg-white text-blue-500 py-3 rounded-lg shadow-sm border text-left px-4 hover:bg-gray-50 active:scale-95';
+                b.innerText = o;
+                b.onclick = (e) => processChoice(o, callback, e.target);
+                div.appendChild(b);
+            });
+            chat.insertBefore(div, document.getElementById('anchor'));
+            forceScroll();
+        }
+
+        function handleLocationChoice(loc) {
+            if (loc === 'Other') {
+                addMsg('Which university are you looking for?', 'in');
+                input.disabled = false; btn.disabled = false; btn.classList.remove('opacity-50');
+                input.focus();
+                currentStep = "ASK_OTHER_UNI";
+            } else {
+                addMsg(`Showing universities in <b>${loc}</b>:`, 'in');
+                renderList(loc);
+            }
+        }
+
+        function renderList(loc) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'w-[85%] self-start fade-in';
+            wrapper.innerHTML = `
+                <div class="wa-list-header rounded-t-xl border border-b-0"><i class="fas fa-university"></i> Universities in ${loc}</div>
+                <div class="wa-list-box rounded-t-none mt-0"></div>
+            `;
+            const listBox = wrapper.querySelector('.wa-list-box');
+            (collegeData[loc] || []).forEach(c => {
+                const item = document.createElement('div');
+                item.className = 'wa-list-item';
+                item.innerText = `${c} University`;
+                item.onclick = function () {
+                    wrapper.classList.add('hide-anim');
+                    setTimeout(() => wrapper.remove(), 300);
+                    selectUni(`${c} University`);
+                };
+                listBox.appendChild(item);
+            });
+            chat.insertBefore(wrapper, document.getElementById('anchor'));
+            forceScroll();
+        }
+
+        function selectUni(name) {
+            addMsg(name, 'out');
+            showTyping(() => {
+                addMsg(`Success! A career guide will contact you regarding <b>${name}</b> soon.`, 'in');
+            });
+        }
+
+        input.addEventListener("keypress", (e) => { if (e.key === "Enter" && !input.disabled) handleUserInput(); });
+
+        initChat();
+    </script>
+</body>
+
+</html>
